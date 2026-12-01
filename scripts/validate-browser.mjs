@@ -1,0 +1,157 @@
+import { chromium } from 'playwright';
+import fs from 'node:fs/promises';
+import assert from 'node:assert/strict';
+const browser = await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true});
+const context = await browser.newContext({viewport:{width:1440,height:1000}});
+const page = await context.newPage();
+const errors = [];
+page.on('pageerror',e=>errors.push(e.message));
+await fs.mkdir('qa',{recursive:true});
+const base='http://127.0.0.1:5173';
+await page.goto(base,{waitUntil:'networkidle'});
+await page.setViewportSize({width:1920,height:1080});
+assert.equal(await page.locator('.studio-banner').evaluate(e=>Math.round(e.getBoundingClientRect().width)),1920);
+assert.equal(await page.locator('.banner-inner').evaluate(e=>Math.round(e.getBoundingClientRect().width)),1400);
+assert.equal(await page.locator('.studio-banner').evaluate(e=>e.getBoundingClientRect().left),0);
+assert.equal(await page.locator('.banner-copy>p').evaluate(e=>getComputedStyle(e).fontSize),'16px');
+await page.setViewportSize({width:1440,height:1000});
+await page.screenshot({path:'qa/home-desktop.png',fullPage:false});
+assert.equal(await page.locator('html').getAttribute('data-theme'),'light');
+assert.equal(await page.locator('.hero-portrait').count(),1);
+await page.getByRole('button',{name:'Switch to dark theme'}).click();
+assert.equal(await page.locator('h1').count(),1);
+assert.equal(await page.locator('.hero img').evaluateAll(els=>els.every(e=>e.complete&&e.naturalWidth>0)),true);
+assert.equal(await page.locator('.profile-stats dd').count(),5);
+assert.match(await page.locator('.profile-stats').innerText(),/96%/);
+assert.equal(await page.locator('.reel-screenshot img').evaluateAll(els=>els.every(e=>e.complete&&e.naturalWidth>0)),true);
+assert.equal(await page.getByRole('navigation',{name:'Main navigation'}).getByRole('link',{name:'Themes',exact:true}).count(),0);
+await page.getByRole('button',{name:'Pause gallery',exact:true}).click();
+assert.equal(await page.locator('.reel-track').evaluateAll(els=>els.every(e=>getComputedStyle(e).animationPlayState==='paused')),true);
+await page.locator('.reel-group:not([aria-hidden]) .reel-card').first().click();
+await page.locator('dialog[open]').waitFor();
+await page.keyboard.press('Escape');
+await page.getByRole('button',{name:'Play gallery',exact:true}).click();
+assert.equal(await page.evaluate(()=>Boolean(document.querySelector('.storefront-reel').compareDocumentPosition(document.querySelector('.about-preview'))&Node.DOCUMENT_POSITION_FOLLOWING)),true);
+await page.locator('.about-photo').scrollIntoViewIfNeeded();
+await page.locator('.about-photo.revealed').waitFor();
+await page.locator('.about-photo>img').evaluate(async e=>{await e.decode();});
+assert.equal(await page.locator('.about-photo>img').evaluate(e=>e.naturalWidth>0),true);
+await page.locator('.about-photo').screenshot({path:'qa/home-about-portrait.png',animations:'disabled'});
+await page.getByRole('navigation',{name:'Main navigation'}).getByRole('link',{name:'Portfolio',exact:true}).click();
+await page.getByText('50 projects',{exact:true}).waitFor();
+assert.equal(await page.locator('.upwork-project-grid article').count(),2);
+assert.equal(await page.locator('.project-card').count(),12);
+await page.getByRole('button',{name:'Show more projects'}).click();
+assert.equal(await page.locator('.project-card').count(),24);
+await page.getByRole('button',{name:'Webflow',exact:true}).click();
+assert.equal(await page.locator('.project-card').count(),6);
+await page.getByRole('button',{name:'All',exact:true}).click();
+await page.getByRole('textbox',{name:'Search projects'}).fill('patioza');
+assert.equal(await page.locator('.project-card').count(),1);
+await page.getByRole('button',{name:'Preview patioza'}).click();
+await page.locator('dialog[open]').waitFor();
+await page.getByRole('link',{name:'Visit website',exact:true}).waitFor();
+await page.keyboard.press('Escape');
+assert.equal(await page.locator('dialog[open]').count(),0);
+await page.getByRole('textbox',{name:'Search projects'}).fill('nothing-matches-this');
+await page.getByRole('heading',{name:'No projects found'}).waitFor();
+await page.getByRole('button',{name:'Reset filters'}).click();
+await page.getByRole('combobox',{name:'Collection'}).selectOption('reference');
+assert.equal(await page.locator('.source-tag').evaluateAll(els=>els.every(e=>e.textContent==='Reference work')),true);
+await page.getByRole('button',{name:'Switch to light theme'}).click();
+assert.equal(await page.locator('html').getAttribute('data-theme'),'light');
+await page.screenshot({path:'qa/portfolio-light.png',fullPage:false});
+await page.reload();
+assert.equal(await page.locator('html').getAttribute('data-theme'),'light');
+await page.getByRole('button',{name:'Switch to dark theme'}).click();
+for(const route of ['/about','/services','/apps','/reviews','/contact']) {
+ await page.goto(base+route,{waitUntil:'networkidle'});
+ assert.equal(await page.locator('h1').count(),1);
+ assert.equal(await page.locator('.page-banner').count(),1,route+' page banner');
+ assert.equal(await page.locator('.page-banner').evaluate(e=>Math.round(e.getBoundingClientRect().width)),1440,route+' full-width banner');
+ assert.equal(await page.locator('.page-banner-inner').evaluate(e=>e.getBoundingClientRect().width<=1400),true,route+' constrained banner content');
+ assert.equal(await page.locator('.page-banner').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(17, 29, 58)',route+' unified banner color');
+ assert.equal(await page.locator('.footer-signature').count(),0,'Removed footer wordmark');
+ await page.locator('.page-banner img').evaluateAll(async els=>{await Promise.all(els.map(e=>e.decode()));});
+ assert.equal(await page.locator('.page-banner img').evaluateAll(els=>els.every(e=>e.naturalWidth>0)),true,route+' banner images');
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,route+' desktop overflow');
+ const visualImages=page.locator('.visual-story img,.service-card-art img,.automation-evidence-image img,.contact-portrait-strip img,.portfolio-cover img,.studio-footer img');
+ await visualImages.evaluateAll(async els=>{await Promise.all(els.map(async e=>{e.loading='eager';await e.decode();}));});
+ assert.equal(await visualImages.evaluateAll(els=>els.every(e=>e.naturalWidth>0)),true,route+' added images');
+ assert.equal(await page.locator('.studio-footer a[href="mailto:aniket.kaswebtech@gmail.com"]').count(),1);
+ if(route==='/services') await page.screenshot({path:'qa/services-visuals.png',fullPage:true});
+ if(route==='/apps') await page.screenshot({path:'qa/apps-visuals.png',fullPage:true});
+ if(route==='/about') {
+  assert.equal(await page.locator('img[src*="deeksha-portrait"]').count(),0,'About page has no personal portrait');
+  assert.equal(await page.locator('.about-design-board img').evaluate(e=>e.complete&&e.naturalWidth>0),true);
+  assert.equal(await page.locator('.about-editorial').count(),1);
+  assert.equal(await page.locator('.about-principle-grid article').count(),3);
+  await page.screenshot({path:'qa/about-profile-desktop.png',fullPage:true});
+ }
+ if(route==='/reviews') {
+  assert.equal(await page.locator('.feedback-art-card').count(),1);
+  assert.match(await page.locator('.feedback-art-card blockquote').innerText(),/She works efficiently/);
+  assert.equal(await page.locator('.feedback-card').count(),2);
+  assert.match(await page.locator('.feedback-card').first().innerText(),/Amazing to work with/);
+  await page.screenshot({path:'qa/reviews-desktop.png',fullPage:true});
+ }
+}
+await page.getByRole('textbox',{name:'Your name',exact:true}).fill('Portfolio QA');
+await page.getByRole('textbox',{name:'Your email',exact:true}).fill('qa@example.com');
+await page.getByRole('textbox',{name:'What do you have in mind?'}).fill('I need a custom Shopify store with product collections and a responsive theme.');
+const formRequests=[];
+await page.route('https://formsubmit.co/ajax/aniket.kaswebtech@gmail.com',async route=>{
+ formRequests.push(route.request().postDataJSON());
+ await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({success:'false',message:'This form needs Activation.'})});
+});
+await page.getByRole('button',{name:'Send project enquiry',exact:true}).click();
+await page.getByRole('alert').waitFor();
+assert.match(await page.getByRole('alert').innerText(),/being set up/);
+assert.equal(await page.getByRole('textbox',{name:'Your name',exact:true}).inputValue(),'Portfolio QA');
+assert.equal(formRequests.length,1);
+assert.equal(formRequests[0]._replyto,'qa@example.com');
+assert.match(formRequests[0].message,/custom Shopify store/);
+await page.unroute('https://formsubmit.co/ajax/aniket.kaswebtech@gmail.com');
+await page.route('https://formsubmit.co/ajax/aniket.kaswebtech@gmail.com',async route=>{
+ formRequests.push(route.request().postDataJSON());
+ await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({success:'true',message:'Accepted fixture'})});
+});
+await page.getByRole('button',{name:'Send project enquiry',exact:true}).click();
+await page.getByRole('heading',{name:'Thank you for getting in touch.'}).waitFor();
+assert.equal(formRequests.length,2);
+assert.equal(await page.getByRole('button',{name:'Send project enquiry',exact:true}).count(),0);
+await page.screenshot({path:'qa/contact-desktop.png',fullPage:true});
+await page.getByRole('button',{name:'Send another enquiry',exact:true}).click();
+assert.equal(await page.getByRole('textbox',{name:'Your name',exact:true}).inputValue(),'');
+await page.setViewportSize({width:390,height:844});
+for(const route of ['/','/about','/services','/portfolio','/apps','/reviews','/contact']) {
+ await page.goto(base+route,{waitUntil:'networkidle'});
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,route+' mobile overflow');
+ if(route==='/') await page.screenshot({path:'qa/home-mobile.png',fullPage:true});
+ if(route==='/reviews') await page.screenshot({path:'qa/reviews-mobile.png',fullPage:true});
+ if(route==='/contact') {
+  await page.locator('.studio-footer').scrollIntoViewIfNeeded();
+  await page.locator('.studio-footer img').evaluateAll(async els=>{await Promise.all(els.map(async e=>{e.loading='eager';await e.decode();}));});
+  await page.locator('.studio-footer').screenshot({path:'qa/footer-mobile.png',animations:'disabled'});
+ }
+}
+await page.getByRole('button',{name:'Open navigation'}).click();
+await page.getByRole('navigation',{name:'Main navigation'}).getByRole('link',{name:'Portfolio',exact:true}).click();
+assert.equal(new URL(page.url()).pathname,'/portfolio');
+assert.equal(await page.getByRole('button',{name:'Open navigation'}).getAttribute('aria-expanded'),'false');
+await page.screenshot({path:'qa/portfolio-mobile.png',fullPage:false});
+await page.setViewportSize({width:320,height:740});
+for(const route of ['/','/about','/services','/portfolio','/apps','/reviews','/contact']) {
+ await page.goto(base+route,{waitUntil:'networkidle'});
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,route+' narrow mobile overflow');
+ const banner=page.locator(route==='/'?'.studio-banner':'.page-banner');
+ assert.equal(await banner.evaluate(e=>Math.round(e.getBoundingClientRect().width)),320,route+' edge-to-edge mobile banner');
+ if(route==='/reviews') assert.equal(await page.evaluate(()=>document.querySelector('.feedback-art-card').getBoundingClientRect().bottom<=document.querySelector('.page-banner-art-reviews').getBoundingClientRect().bottom),true,'Review excerpt fits narrow banner');
+}
+await page.emulateMedia({reducedMotion:'reduce'});
+await page.goto(base);
+assert.equal(await page.locator('.hero-art').evaluate(e=>getComputedStyle(e).animationName),'none');
+assert.equal(await page.locator('.reel-track').evaluateAll(els=>els.every(e=>getComputedStyle(e).animationName==='none')),true);
+assert.deepEqual(errors,[]);
+console.log('PASS: all 7 pages; desktop/mobile overflow; gallery filters, search, pagination and modal; theme persistence; email form payload, activation handling, preserved input, accepted state and reset (mocked provider); mobile menu; reduced motion; no browser errors.');
+await browser.close();

@@ -1,0 +1,16 @@
+import React, {useState} from 'react';
+import projects from './projects.json';
+import Icon from './StudioIcon';
+
+const storefronts=projects.filter(p=>p.source==='Deeksha portfolio'&&p.category==='Shopify').slice(0,12);
+function ShowcaseCard({project,duplicate,index,onSelect}) {
+ const content=<><span className="reel-browser"><i/><i/><i/><span>{new URL(project.url).hostname}</span><Icon name="store" size={13}/></span><span className="reel-screenshot"><img src={project.image} alt={duplicate?'':`${project.title} storefront design`} loading="eager" fetchPriority="low" width="600" height="410"/><span className="reel-open"><Icon name="plus" size={16}/>Explore store</span></span><span className="reel-caption"><strong>{project.title}</strong><span>SHOPIFY STOREFRONT</span></span></>;
+ const props={className:`reel-card reel-tint-${index%4}`,tabIndex:duplicate?-1:0,'aria-label':`Explore ${project.title}`};
+ return onSelect?<button {...props} type="button" onClick={()=>onSelect(project)}>{content}</button>:<a {...props} href={project.url} target="_blank" rel="noopener noreferrer">{content}</a>;
+}
+function Lane({items,reverse=false,onSelect,compact=false}) {return <div className={`reel-lane ${reverse?'reel-reverse':''}`}><div className="reel-track">{[false,true].map(duplicate=><div className="reel-group" key={String(duplicate)} aria-hidden={duplicate?true:undefined}>{items.map((project,index)=><ShowcaseCard key={project.id} project={project} duplicate={duplicate} index={index} onSelect={onSelect}/>)}</div>)}</div></div>;}
+export default function StorefrontMarquee({compact=false,onSelect}) {
+ const [paused,setPaused]=useState(false);
+ const first=storefronts.filter((_,i)=>i%2===0),second=storefronts.filter((_,i)=>i%2===1);
+ return <section className={`section storefront-reel ${compact?'reel-compact':''} ${paused?'reel-paused':''}`} aria-label="Moving storefront gallery"><div className="reel-heading"><div><div className="kicker"><span/>A few storefront stories</div><h2>Different brands.<br/><em>Distinctive experiences.</em></h2></div><div className="reel-description"><p>A moving lookbook of Shopify storefronts from my portfolio. Find a design that catches your eye.</p><button type="button" className="reel-toggle" aria-pressed={paused} onClick={()=>setPaused(p=>!p)}><svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true" fill="currentColor">{paused?<path d="m6 3 11 7-11 7V3Z"/>:<><rect x="5" y="3" width="3" height="14" rx="1"/><rect x="12" y="3" width="3" height="14" rx="1"/></>}</svg>{paused?'Play gallery':'Pause gallery'}</button></div></div><div className="reel-window"><div className="reel-label"><span>THE STOREFRONT EDIT</span><Icon name="layers" size={20}/><span>DESIGNED TO BE EXPLORED</span></div><Lane items={compact?storefronts.slice(0,8):first} onSelect={onSelect}/>{!compact&&<Lane items={second} reverse onSelect={onSelect}/>}<div className="reel-bottom-note"><span className="reel-note-icon"><Icon name="devices" size={22}/></span><span>Real storefronts. Individual identities.</span><span className="reel-drag-note">Hover or focus to pause</span></div></div><div className="reel-footer"><span>Design references from Deeksha’s portfolio · Explore each store for a closer look.</span><a className="text-link" href="/portfolio">Explore the full collection <span className="link-line"/></a></div></section>;
+}
