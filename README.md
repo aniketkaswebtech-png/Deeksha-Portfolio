@@ -23,6 +23,8 @@ FormSubmit forwards project enquiries to `aniket.kaswebtech@gmail.com` after the
 
 ## Content
 
+The homepage toolkit strip is a seamless, continuously repeating logo/service marquee. It includes all twelve service labels from the supplied Kuldeepak reference plus the existing Figma item. Existing brand SVGs are reused unchanged. It keeps moving on hover and uses two identical groups for a seamless repeat. Reduced-motion preferences provide a manually scrollable list.
+
 Deeksha portfolio projects are drawn from the supplied portfolio. Items marked Reference work belong to the supplied Kuldeepak reference portfolio. Profile figures and feedback are from the supplied Upwork screenshot.
 
 Browser checks: start Vite and run `node scripts/validate-browser.mjs` (requires locally installed Chrome at the path configured in the script). Provider calls are mocked during checks.
