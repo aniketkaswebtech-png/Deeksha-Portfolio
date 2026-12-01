@@ -78,7 +78,7 @@ for(const route of ['/about','/services','/apps','/reviews','/contact']) {
  const visualImages=page.locator('.visual-story img,.service-card-art img,.automation-evidence-image img,.contact-portrait-strip img,.portfolio-cover img,.studio-footer img');
  await visualImages.evaluateAll(async els=>{await Promise.all(els.map(async e=>{e.loading='eager';await e.decode();}));});
  assert.equal(await visualImages.evaluateAll(els=>els.every(e=>e.naturalWidth>0)),true,route+' added images');
- assert.equal(await page.locator('.studio-footer a[href="mailto:aniket.kaswebtech@gmail.com"]').count(),1);
+ assert.equal(await page.locator('.studio-footer a[href="mailto:dev7.deeksha@gmail.com"]').count(),1);
  if(route==='/services') await page.screenshot({path:'qa/services-visuals.png',fullPage:true});
  if(route==='/apps') await page.screenshot({path:'qa/apps-visuals.png',fullPage:true});
  if(route==='/about') {
@@ -100,7 +100,7 @@ await page.getByRole('textbox',{name:'Your name',exact:true}).fill('Portfolio QA
 await page.getByRole('textbox',{name:'Your email',exact:true}).fill('qa@example.com');
 await page.getByRole('textbox',{name:'What do you have in mind?'}).fill('I need a custom Shopify store with product collections and a responsive theme.');
 const formRequests=[];
-await page.route('https://formsubmit.co/ajax/aniket.kaswebtech@gmail.com',async route=>{
+await page.route('https://formsubmit.co/ajax/dev7.deeksha@gmail.com',async route=>{
  formRequests.push(route.request().postDataJSON());
  await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({success:'false',message:'This form needs Activation.'})});
 });
@@ -111,8 +111,8 @@ assert.equal(await page.getByRole('textbox',{name:'Your name',exact:true}).input
 assert.equal(formRequests.length,1);
 assert.equal(formRequests[0]._replyto,'qa@example.com');
 assert.match(formRequests[0].message,/custom Shopify store/);
-await page.unroute('https://formsubmit.co/ajax/aniket.kaswebtech@gmail.com');
-await page.route('https://formsubmit.co/ajax/aniket.kaswebtech@gmail.com',async route=>{
+await page.unroute('https://formsubmit.co/ajax/dev7.deeksha@gmail.com');
+await page.route('https://formsubmit.co/ajax/dev7.deeksha@gmail.com',async route=>{
  formRequests.push(route.request().postDataJSON());
  await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({success:'true',message:'Accepted fixture'})});
 });

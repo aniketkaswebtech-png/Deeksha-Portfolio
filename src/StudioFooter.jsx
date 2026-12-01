@@ -2,7 +2,7 @@ import React from 'react';
 import Icon from './StudioIcon';
 
 const UPWORK='https://www.upwork.com/freelancers/bestshopifydesigner2026upwork';
-const EMAIL='aniket.kaswebtech@gmail.com';
+const EMAIL='dev7.deeksha@gmail.com';
 export default function StudioFooter({LinkComponent,BrandComponent}) {
  const Link=LinkComponent,Brand=BrandComponent;
  const hidePortrait=window.location.pathname.replace(/\/$/,'')==='/about';

@@ -1,7 +1,7 @@
 import React, {useEffect, useRef, useState} from 'react';
 import Icon from './StudioIcon';
 
-export const CONTACT_EMAIL='aniket.kaswebtech@gmail.com';
+export const CONTACT_EMAIL='dev7.deeksha@gmail.com';
 export const CONTACT_ENDPOINT=`https://formsubmit.co/ajax/${CONTACT_EMAIL}`;
 
 export default function ContactForm() {

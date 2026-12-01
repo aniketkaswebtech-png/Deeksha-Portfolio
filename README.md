@@ -19,7 +19,7 @@ No environment variables are required for this static site.
 
 ## Contact form
 
-FormSubmit forwards project enquiries to `aniket.kaswebtech@gmail.com` after the inbox owner confirms the activation email. A new production domain may require activation. Recipient and request handling live in `src/ContactForm.jsx`.
+FormSubmit forwards project enquiries to `dev7.deeksha@gmail.com` after the inbox owner confirms the activation email. A new production domain may require activation. Recipient and request handling live in `src/ContactForm.jsx`.
 
 ## Content
 
